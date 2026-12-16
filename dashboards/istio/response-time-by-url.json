@@ -1,0 +1,2358 @@
+{
+  "title": "Tempo de resposta por URL",
+  "uid": "response-time-by-url",
+  "tags": [
+    "istio",
+    "loki"
+  ],
+  "schemaVersion": 41,
+  "editable": false,
+  "timezone": "browser",
+  "time": {
+    "from": "now-1h",
+    "to": "now"
+  },
+  "refresh": "",
+  "graphTooltip": 1,
+  "panels": [
+    {
+      "id": 100,
+      "type": "row",
+      "title": "Resumo",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 1,
+      "title": "Chamadas",
+      "type": "stat",
+      "description": "Chamadas no período.",
+      "datasource": {
+        "type": "loki",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 1,
+        "w": 5,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "expr": "sum(count_over_time({container=\"istio-proxy\", namespace=~\"l1-gw-istio|$namespace\"} |~ `\"upstream_cluster\":\"($origem)` | json path=\"path\", method=\"method\", response_code=\"response_code\", duration=\"duration\", upstream_cluster=\"upstream_cluster\" | __error__=\"\" | response_code != 101 | method != \"\" | path !~ \"$ocultar\" | label_format service=`{{ if hasPrefix \"inbound\" .upstream_cluster }}{{ .service_name }}{{ else }}{{ regexReplaceAll \"^outbound[|][0-9]*[|][^|]*[|]([^.]*).*$\" .upstream_cluster \"${1}\" }}{{ end }}`, ns=`{{ if hasPrefix \"inbound\" .upstream_cluster }}{{ .namespace }}{{ else }}{{ regexReplaceAll \"^outbound[|][0-9]*[|][^|]*[|][^.]*[.]([^.]*).*$\" .upstream_cluster \"${1}\" }}{{ end }}`, grupo=`{{ regexReplaceAll \"/[^/]*[0-9]{3,}[^/]*|/[0-9]+(/|$)\" (regexReplaceAll \"[?].*$\" .path \"\") \"/{id}${1}\" }}` | label_format url=`{{ if eq \"$numeros\" \"valor\" }}{{ regexReplaceAll \"[?].*$\" .path \"\" }}{{ else }}{{ .grupo }}{{ end }}` | ns=~\"$namespace\" | service=~\"$servico\" | (grupo=\"$url\" or url=\"$url\" or grupo=~\"$url\" or path=~\"$url\") | duration >= $minimo [$__auto]))",
+          "queryType": "range",
+          "editorMode": "code",
+          "legendFormat": "Chamadas"
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "sum"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "area",
+        "textMode": "auto",
+        "justifyMode": "center"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "0",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          },
+          "decimals": 0
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 4,
+      "title": "Timeouts",
+      "type": "stat",
+      "description": "Resposta 504, mais de 60 s, ou conexão cortada depois de 30 s. A lista está no fim do painel.",
+      "datasource": {
+        "type": "loki",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 5,
+        "w": 5,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "expr": "sum(count_over_time({container=\"istio-proxy\", namespace=~\"l1-gw-istio|$namespace\"} |~ `\"upstream_cluster\":\"($origem)` | json path=\"path\", method=\"method\", response_code=\"response_code\", duration=\"duration\", upstream_cluster=\"upstream_cluster\" | __error__=\"\" | response_code != 101 | method != \"\" | path !~ \"$ocultar\" | label_format service=`{{ if hasPrefix \"inbound\" .upstream_cluster }}{{ .service_name }}{{ else }}{{ regexReplaceAll \"^outbound[|][0-9]*[|][^|]*[|]([^.]*).*$\" .upstream_cluster \"${1}\" }}{{ end }}`, ns=`{{ if hasPrefix \"inbound\" .upstream_cluster }}{{ .namespace }}{{ else }}{{ regexReplaceAll \"^outbound[|][0-9]*[|][^|]*[|][^.]*[.]([^.]*).*$\" .upstream_cluster \"${1}\" }}{{ end }}`, grupo=`{{ regexReplaceAll \"/[^/]*[0-9]{3,}[^/]*|/[0-9]+(/|$)\" (regexReplaceAll \"[?].*$\" .path \"\") \"/{id}${1}\" }}` | label_format url=`{{ if eq \"$numeros\" \"valor\" }}{{ regexReplaceAll \"[?].*$\" .path \"\" }}{{ else }}{{ .grupo }}{{ end }}` | ns=~\"$namespace\" | service=~\"$servico\" | (grupo=\"$url\" or url=\"$url\" or grupo=~\"$url\" or path=~\"$url\") | duration >= $minimo | (response_code = 504 or duration > 60000 or (response_code = 0 and duration > 30000)) [$__range]))",
+          "queryType": "instant",
+          "editorMode": "code"
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "auto",
+        "justifyMode": "center"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "0",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 1
+              }
+            ]
+          },
+          "decimals": 0
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 11,
+      "title": "Chamadas por status",
+      "type": "stat",
+      "description": "0 = a conexão caiu antes da resposta.",
+      "datasource": {
+        "type": "datasource",
+        "uid": "-- Dashboard --"
+      },
+      "gridPos": {
+        "x": 5,
+        "y": 1,
+        "w": 9,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "datasource",
+            "uid": "-- Dashboard --"
+          },
+          "panelId": 12,
+          "withTransforms": false
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "sum"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "area",
+        "textMode": "value_and_name",
+        "justifyMode": "center"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "0",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          },
+          "decimals": 0
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 2,
+      "title": "Erros 5xx",
+      "type": "stat",
+      "description": "Porcentagem das chamadas do período.",
+      "datasource": {
+        "type": "loki",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 14,
+        "y": 1,
+        "w": 5,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "expr": "100 * (sum(count_over_time({container=\"istio-proxy\", namespace=~\"l1-gw-istio|$namespace\"} |~ `\"upstream_cluster\":\"($origem)` | json path=\"path\", method=\"method\", response_code=\"response_code\", duration=\"duration\", upstream_cluster=\"upstream_cluster\" | __error__=\"\" | response_code != 101 | method != \"\" | path !~ \"$ocultar\" | label_format service=`{{ if hasPrefix \"inbound\" .upstream_cluster }}{{ .service_name }}{{ else }}{{ regexReplaceAll \"^outbound[|][0-9]*[|][^|]*[|]([^.]*).*$\" .upstream_cluster \"${1}\" }}{{ end }}`, ns=`{{ if hasPrefix \"inbound\" .upstream_cluster }}{{ .namespace }}{{ else }}{{ regexReplaceAll \"^outbound[|][0-9]*[|][^|]*[|][^.]*[.]([^.]*).*$\" .upstream_cluster \"${1}\" }}{{ end }}`, grupo=`{{ regexReplaceAll \"/[^/]*[0-9]{3,}[^/]*|/[0-9]+(/|$)\" (regexReplaceAll \"[?].*$\" .path \"\") \"/{id}${1}\" }}` | label_format url=`{{ if eq \"$numeros\" \"valor\" }}{{ regexReplaceAll \"[?].*$\" .path \"\" }}{{ else }}{{ .grupo }}{{ end }}` | ns=~\"$namespace\" | service=~\"$servico\" | (grupo=\"$url\" or url=\"$url\" or grupo=~\"$url\" or path=~\"$url\") | duration >= $minimo | response_code >= 500 [$__range])) or vector(0)) / sum(count_over_time({container=\"istio-proxy\", namespace=~\"l1-gw-istio|$namespace\"} |~ `\"upstream_cluster\":\"($origem)` | json path=\"path\", method=\"method\", response_code=\"response_code\", duration=\"duration\", upstream_cluster=\"upstream_cluster\" | __error__=\"\" | response_code != 101 | method != \"\" | path !~ \"$ocultar\" | label_format service=`{{ if hasPrefix \"inbound\" .upstream_cluster }}{{ .service_name }}{{ else }}{{ regexReplaceAll \"^outbound[|][0-9]*[|][^|]*[|]([^.]*).*$\" .upstream_cluster \"${1}\" }}{{ end }}`, ns=`{{ if hasPrefix \"inbound\" .upstream_cluster }}{{ .namespace }}{{ else }}{{ regexReplaceAll \"^outbound[|][0-9]*[|][^|]*[|][^.]*[.]([^.]*).*$\" .upstream_cluster \"${1}\" }}{{ end }}`, grupo=`{{ regexReplaceAll \"/[^/]*[0-9]{3,}[^/]*|/[0-9]+(/|$)\" (regexReplaceAll \"[?].*$\" .path \"\") \"/{id}${1}\" }}` | label_format url=`{{ if eq \"$numeros\" \"valor\" }}{{ regexReplaceAll \"[?].*$\" .path \"\" }}{{ else }}{{ .grupo }}{{ end }}` | ns=~\"$namespace\" | service=~\"$servico\" | (grupo=\"$url\" or url=\"$url\" or grupo=~\"$url\" or path=~\"$url\") | duration >= $minimo [$__range]))",
+          "queryType": "instant",
+          "editorMode": "code"
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "auto",
+        "justifyMode": "center"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "noValue": "0",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1
+              },
+              {
+                "color": "red",
+                "value": 5
+              }
+            ]
+          },
+          "decimals": 2
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 3,
+      "title": "Acima de 30 s",
+      "type": "stat",
+      "description": "Chamadas que passaram de 30 segundos.",
+      "datasource": {
+        "type": "loki",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 19,
+        "y": 1,
+        "w": 5,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "expr": "sum(count_over_time({container=\"istio-proxy\", namespace=~\"l1-gw-istio|$namespace\"} |~ `\"upstream_cluster\":\"($origem)` |~ `\"duration\":[0-9]{5}` | json path=\"path\", method=\"method\", response_code=\"response_code\", duration=\"duration\", upstream_cluster=\"upstream_cluster\" | __error__=\"\" | response_code != 101 | method != \"\" | path !~ \"$ocultar\" | label_format service=`{{ if hasPrefix \"inbound\" .upstream_cluster }}{{ .service_name }}{{ else }}{{ regexReplaceAll \"^outbound[|][0-9]*[|][^|]*[|]([^.]*).*$\" .upstream_cluster \"${1}\" }}{{ end }}`, ns=`{{ if hasPrefix \"inbound\" .upstream_cluster }}{{ .namespace }}{{ else }}{{ regexReplaceAll \"^outbound[|][0-9]*[|][^|]*[|][^.]*[.]([^.]*).*$\" .upstream_cluster \"${1}\" }}{{ end }}`, grupo=`{{ regexReplaceAll \"/[^/]*[0-9]{3,}[^/]*|/[0-9]+(/|$)\" (regexReplaceAll \"[?].*$\" .path \"\") \"/{id}${1}\" }}` | label_format url=`{{ if eq \"$numeros\" \"valor\" }}{{ regexReplaceAll \"[?].*$\" .path \"\" }}{{ else }}{{ .grupo }}{{ end }}` | ns=~\"$namespace\" | service=~\"$servico\" | (grupo=\"$url\" or url=\"$url\" or grupo=~\"$url\" or path=~\"$url\") | duration >= $minimo | duration > 30000 [$__range]))",
+          "queryType": "instant",
+          "editorMode": "code"
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "auto",
+        "justifyMode": "center"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "0",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 1
+              }
+            ]
+          },
+          "decimals": 0
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 13,
+      "title": "95% das chamadas até",
+      "type": "stat",
+      "description": "95% das chamadas do período responderam dentro deste tempo.",
+      "datasource": {
+        "type": "loki",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 14,
+        "y": 5,
+        "w": 5,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "expr": "quantile_over_time(0.95, {container=\"istio-proxy\", namespace=~\"l1-gw-istio|$namespace\"} |~ `\"upstream_cluster\":\"($origem)` | json path=\"path\", method=\"method\", response_code=\"response_code\", duration=\"duration\", upstream_cluster=\"upstream_cluster\" | __error__=\"\" | response_code != 101 | method != \"\" | path !~ \"$ocultar\" | label_format service=`{{ if hasPrefix \"inbound\" .upstream_cluster }}{{ .service_name }}{{ else }}{{ regexReplaceAll \"^outbound[|][0-9]*[|][^|]*[|]([^.]*).*$\" .upstream_cluster \"${1}\" }}{{ end }}`, ns=`{{ if hasPrefix \"inbound\" .upstream_cluster }}{{ .namespace }}{{ else }}{{ regexReplaceAll \"^outbound[|][0-9]*[|][^|]*[|][^.]*[.]([^.]*).*$\" .upstream_cluster \"${1}\" }}{{ end }}`, grupo=`{{ regexReplaceAll \"/[^/]*[0-9]{3,}[^/]*|/[0-9]+(/|$)\" (regexReplaceAll \"[?].*$\" .path \"\") \"/{id}${1}\" }}` | label_format url=`{{ if eq \"$numeros\" \"valor\" }}{{ regexReplaceAll \"[?].*$\" .path \"\" }}{{ else }}{{ .grupo }}{{ end }}` | ns=~\"$namespace\" | service=~\"$servico\" | (grupo=\"$url\" or url=\"$url\" or grupo=~\"$url\" or path=~\"$url\") | duration >= $minimo | unwrap duration | __error__=\"\" [$__range]) by ()",
+          "queryType": "instant",
+          "editorMode": "code"
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "auto",
+        "justifyMode": "center"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "noValue": "0",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 1000
+              },
+              {
+                "color": "orange",
+                "value": 5000
+              },
+              {
+                "color": "red",
+                "value": 30000
+              }
+            ]
+          },
+          "decimals": 1
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 14,
+      "title": "Chamada mais lenta",
+      "type": "stat",
+      "description": "A pior chamada do período.",
+      "datasource": {
+        "type": "datasource",
+        "uid": "-- Dashboard --"
+      },
+      "gridPos": {
+        "x": 19,
+        "y": 5,
+        "w": 5,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "datasource",
+            "uid": "-- Dashboard --"
+          },
+          "panelId": 15,
+          "withTransforms": false
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "max"
+          ],
+          "fields": "/^Mais lenta$/",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "auto",
+        "justifyMode": "center"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "noValue": "0",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 1000
+              },
+              {
+                "color": "orange",
+                "value": 5000
+              },
+              {
+                "color": "red",
+                "value": 30000
+              }
+            ]
+          },
+          "decimals": 1
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 101,
+      "type": "row",
+      "title": "No tempo",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 9,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 15,
+      "title": "Tempo de resposta",
+      "type": "timeseries",
+      "description": "Escala logarítmica. O fundo muda de cor em 1 s, 5 s e 30 s.",
+      "datasource": {
+        "type": "loki",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 10,
+        "w": 8,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "expr": "quantile_over_time(0.95, {container=\"istio-proxy\", namespace=~\"l1-gw-istio|$namespace\"} |~ `\"upstream_cluster\":\"($origem)` | json path=\"path\", method=\"method\", response_code=\"response_code\", duration=\"duration\", upstream_cluster=\"upstream_cluster\" | __error__=\"\" | response_code != 101 | method != \"\" | path !~ \"$ocultar\" | label_format service=`{{ if hasPrefix \"inbound\" .upstream_cluster }}{{ .service_name }}{{ else }}{{ regexReplaceAll \"^outbound[|][0-9]*[|][^|]*[|]([^.]*).*$\" .upstream_cluster \"${1}\" }}{{ end }}`, ns=`{{ if hasPrefix \"inbound\" .upstream_cluster }}{{ .namespace }}{{ else }}{{ regexReplaceAll \"^outbound[|][0-9]*[|][^|]*[|][^.]*[.]([^.]*).*$\" .upstream_cluster \"${1}\" }}{{ end }}`, grupo=`{{ regexReplaceAll \"/[^/]*[0-9]{3,}[^/]*|/[0-9]+(/|$)\" (regexReplaceAll \"[?].*$\" .path \"\") \"/{id}${1}\" }}` | label_format url=`{{ if eq \"$numeros\" \"valor\" }}{{ regexReplaceAll \"[?].*$\" .path \"\" }}{{ else }}{{ .grupo }}{{ end }}` | ns=~\"$namespace\" | service=~\"$servico\" | (grupo=\"$url\" or url=\"$url\" or grupo=~\"$url\" or path=~\"$url\") | duration >= $minimo | unwrap duration | __error__=\"\" [$__auto]) by ()",
+          "queryType": "range",
+          "editorMode": "code",
+          "legendFormat": "95% até"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "expr": "max_over_time({container=\"istio-proxy\", namespace=~\"l1-gw-istio|$namespace\"} |~ `\"upstream_cluster\":\"($origem)` | json path=\"path\", method=\"method\", response_code=\"response_code\", duration=\"duration\", upstream_cluster=\"upstream_cluster\" | __error__=\"\" | response_code != 101 | method != \"\" | path !~ \"$ocultar\" | label_format service=`{{ if hasPrefix \"inbound\" .upstream_cluster }}{{ .service_name }}{{ else }}{{ regexReplaceAll \"^outbound[|][0-9]*[|][^|]*[|]([^.]*).*$\" .upstream_cluster \"${1}\" }}{{ end }}`, ns=`{{ if hasPrefix \"inbound\" .upstream_cluster }}{{ .namespace }}{{ else }}{{ regexReplaceAll \"^outbound[|][0-9]*[|][^|]*[|][^.]*[.]([^.]*).*$\" .upstream_cluster \"${1}\" }}{{ end }}`, grupo=`{{ regexReplaceAll \"/[^/]*[0-9]{3,}[^/]*|/[0-9]+(/|$)\" (regexReplaceAll \"[?].*$\" .path \"\") \"/{id}${1}\" }}` | label_format url=`{{ if eq \"$numeros\" \"valor\" }}{{ regexReplaceAll \"[?].*$\" .path \"\" }}{{ else }}{{ .grupo }}{{ end }}` | ns=~\"$namespace\" | service=~\"$servico\" | (grupo=\"$url\" or url=\"$url\" or grupo=~\"$url\" or path=~\"$url\") | duration >= $minimo | unwrap duration | __error__=\"\" [$__auto]) by ()",
+          "queryType": "range",
+          "editorMode": "code",
+          "legendFormat": "Mais lenta"
+        }
+      ],
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "fillOpacity": 20,
+            "gradientMode": "opacity",
+            "showPoints": "never",
+            "spanNulls": false,
+            "lineInterpolation": "linear",
+            "scaleDistribution": {
+              "type": "log",
+              "log": 2
+            },
+            "thresholdsStyle": {
+              "mode": "area"
+            }
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 1000
+              },
+              {
+                "color": "orange",
+                "value": 5000
+              },
+              {
+                "color": "red",
+                "value": 30000
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "95% até"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Mais lenta"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "light-blue"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 12,
+      "title": "Chamadas por status",
+      "type": "timeseries",
+      "description": "0 = a conexão caiu antes da resposta.",
+      "datasource": {
+        "type": "loki",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 10,
+        "w": 8,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "expr": "sum by (response_code) (count_over_time({container=\"istio-proxy\", namespace=~\"l1-gw-istio|$namespace\"} |~ `\"upstream_cluster\":\"($origem)` | json path=\"path\", method=\"method\", response_code=\"response_code\", duration=\"duration\", upstream_cluster=\"upstream_cluster\" | __error__=\"\" | response_code != 101 | method != \"\" | path !~ \"$ocultar\" | label_format service=`{{ if hasPrefix \"inbound\" .upstream_cluster }}{{ .service_name }}{{ else }}{{ regexReplaceAll \"^outbound[|][0-9]*[|][^|]*[|]([^.]*).*$\" .upstream_cluster \"${1}\" }}{{ end }}`, ns=`{{ if hasPrefix \"inbound\" .upstream_cluster }}{{ .namespace }}{{ else }}{{ regexReplaceAll \"^outbound[|][0-9]*[|][^|]*[|][^.]*[.]([^.]*).*$\" .upstream_cluster \"${1}\" }}{{ end }}`, grupo=`{{ regexReplaceAll \"/[^/]*[0-9]{3,}[^/]*|/[0-9]+(/|$)\" (regexReplaceAll \"[?].*$\" .path \"\") \"/{id}${1}\" }}` | label_format url=`{{ if eq \"$numeros\" \"valor\" }}{{ regexReplaceAll \"[?].*$\" .path \"\" }}{{ else }}{{ .grupo }}{{ end }}` | ns=~\"$namespace\" | service=~\"$servico\" | (grupo=\"$url\" or url=\"$url\" or grupo=~\"$url\" or path=~\"$url\") | duration >= $minimo [$__auto]))",
+          "queryType": "range",
+          "editorMode": "code",
+          "legendFormat": "{{response_code}}"
+        }
+      ],
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "bars",
+            "lineWidth": 1,
+            "fillOpacity": 80,
+            "gradientMode": "none",
+            "showPoints": "never",
+            "spanNulls": false,
+            "lineInterpolation": "linear",
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            }
+          },
+          "min": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "^2..$"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "^3..$"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "^4..$"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "^5..$"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "^0$"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "purple"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 6,
+      "title": "Tempo de resposta por serviço (95% até)",
+      "type": "timeseries",
+      "description": "Na legenda, o pior momento de cada serviço. Clique num nome para ver só ele.",
+      "datasource": {
+        "type": "loki",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 10,
+        "w": 8,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "expr": "quantile_over_time(0.95, {container=\"istio-proxy\", namespace=~\"l1-gw-istio|$namespace\"} |~ `\"upstream_cluster\":\"($origem)` | json path=\"path\", method=\"method\", response_code=\"response_code\", duration=\"duration\", upstream_cluster=\"upstream_cluster\" | __error__=\"\" | response_code != 101 | method != \"\" | path !~ \"$ocultar\" | label_format service=`{{ if hasPrefix \"inbound\" .upstream_cluster }}{{ .service_name }}{{ else }}{{ regexReplaceAll \"^outbound[|][0-9]*[|][^|]*[|]([^.]*).*$\" .upstream_cluster \"${1}\" }}{{ end }}`, ns=`{{ if hasPrefix \"inbound\" .upstream_cluster }}{{ .namespace }}{{ else }}{{ regexReplaceAll \"^outbound[|][0-9]*[|][^|]*[|][^.]*[.]([^.]*).*$\" .upstream_cluster \"${1}\" }}{{ end }}`, grupo=`{{ regexReplaceAll \"/[^/]*[0-9]{3,}[^/]*|/[0-9]+(/|$)\" (regexReplaceAll \"[?].*$\" .path \"\") \"/{id}${1}\" }}` | label_format url=`{{ if eq \"$numeros\" \"valor\" }}{{ regexReplaceAll \"[?].*$\" .path \"\" }}{{ else }}{{ .grupo }}{{ end }}` | ns=~\"$namespace\" | service=~\"$servico\" | (grupo=\"$url\" or url=\"$url\" or grupo=~\"$url\" or path=~\"$url\") | duration >= $minimo | unwrap duration | __error__=\"\" [$__auto]) by (service)",
+          "queryType": "range",
+          "editorMode": "code",
+          "legendFormat": "{{service}}"
+        }
+      ],
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": [
+            "max"
+          ],
+          "sortBy": "Max",
+          "sortDesc": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "fillOpacity": 0,
+            "gradientMode": "opacity",
+            "showPoints": "never",
+            "spanNulls": false,
+            "lineInterpolation": "linear",
+            "scaleDistribution": {
+              "type": "log",
+              "log": 2
+            }
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 102,
+      "type": "row",
+      "title": "URLs",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 19,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 5,
+      "title": "URLs mais lentas",
+      "type": "table",
+      "description": "Tempo total de cada chamada. \"95% até\" é o tempo que cobre 95% das chamadas. Números na URL viram {id}: clique na URL para ver o valor de cada {id} e as chamadas dela, ou troque \"Números na URL\" no topo. Os parâmetros (?...) são juntados; a URL com eles está em \"Últimas 1.000 chamadas\".",
+      "datasource": {
+        "type": "loki",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 20,
+        "w": 24,
+        "h": 12
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "expr": "sum by (ns, service, method, url) (count_over_time({container=\"istio-proxy\", namespace=~\"l1-gw-istio|$namespace\"} |~ `\"upstream_cluster\":\"($origem)` | json path=\"path\", method=\"method\", response_code=\"response_code\", duration=\"duration\", upstream_cluster=\"upstream_cluster\" | __error__=\"\" | response_code != 101 | method != \"\" | path !~ \"$ocultar\" | label_format service=`{{ if hasPrefix \"inbound\" .upstream_cluster }}{{ .service_name }}{{ else }}{{ regexReplaceAll \"^outbound[|][0-9]*[|][^|]*[|]([^.]*).*$\" .upstream_cluster \"${1}\" }}{{ end }}`, ns=`{{ if hasPrefix \"inbound\" .upstream_cluster }}{{ .namespace }}{{ else }}{{ regexReplaceAll \"^outbound[|][0-9]*[|][^|]*[|][^.]*[.]([^.]*).*$\" .upstream_cluster \"${1}\" }}{{ end }}`, grupo=`{{ regexReplaceAll \"/[^/]*[0-9]{3,}[^/]*|/[0-9]+(/|$)\" (regexReplaceAll \"[?].*$\" .path \"\") \"/{id}${1}\" }}` | label_format url=`{{ if eq \"$numeros\" \"valor\" }}{{ regexReplaceAll \"[?].*$\" .path \"\" }}{{ else }}{{ .grupo }}{{ end }}` | ns=~\"$namespace\" | service=~\"$servico\" | (grupo=\"$url\" or url=\"$url\" or grupo=~\"$url\" or path=~\"$url\") | duration >= $minimo [$__range]))",
+          "queryType": "instant",
+          "editorMode": "code",
+          "format": "table"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "expr": "avg_over_time({container=\"istio-proxy\", namespace=~\"l1-gw-istio|$namespace\"} |~ `\"upstream_cluster\":\"($origem)` | json path=\"path\", method=\"method\", response_code=\"response_code\", duration=\"duration\", upstream_cluster=\"upstream_cluster\" | __error__=\"\" | response_code != 101 | method != \"\" | path !~ \"$ocultar\" | label_format service=`{{ if hasPrefix \"inbound\" .upstream_cluster }}{{ .service_name }}{{ else }}{{ regexReplaceAll \"^outbound[|][0-9]*[|][^|]*[|]([^.]*).*$\" .upstream_cluster \"${1}\" }}{{ end }}`, ns=`{{ if hasPrefix \"inbound\" .upstream_cluster }}{{ .namespace }}{{ else }}{{ regexReplaceAll \"^outbound[|][0-9]*[|][^|]*[|][^.]*[.]([^.]*).*$\" .upstream_cluster \"${1}\" }}{{ end }}`, grupo=`{{ regexReplaceAll \"/[^/]*[0-9]{3,}[^/]*|/[0-9]+(/|$)\" (regexReplaceAll \"[?].*$\" .path \"\") \"/{id}${1}\" }}` | label_format url=`{{ if eq \"$numeros\" \"valor\" }}{{ regexReplaceAll \"[?].*$\" .path \"\" }}{{ else }}{{ .grupo }}{{ end }}` | ns=~\"$namespace\" | service=~\"$servico\" | (grupo=\"$url\" or url=\"$url\" or grupo=~\"$url\" or path=~\"$url\") | duration >= $minimo | unwrap duration | __error__=\"\" [$__range]) by (ns, service, method, url)",
+          "queryType": "instant",
+          "editorMode": "code",
+          "format": "table"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "expr": "quantile_over_time(0.95, {container=\"istio-proxy\", namespace=~\"l1-gw-istio|$namespace\"} |~ `\"upstream_cluster\":\"($origem)` | json path=\"path\", method=\"method\", response_code=\"response_code\", duration=\"duration\", upstream_cluster=\"upstream_cluster\" | __error__=\"\" | response_code != 101 | method != \"\" | path !~ \"$ocultar\" | label_format service=`{{ if hasPrefix \"inbound\" .upstream_cluster }}{{ .service_name }}{{ else }}{{ regexReplaceAll \"^outbound[|][0-9]*[|][^|]*[|]([^.]*).*$\" .upstream_cluster \"${1}\" }}{{ end }}`, ns=`{{ if hasPrefix \"inbound\" .upstream_cluster }}{{ .namespace }}{{ else }}{{ regexReplaceAll \"^outbound[|][0-9]*[|][^|]*[|][^.]*[.]([^.]*).*$\" .upstream_cluster \"${1}\" }}{{ end }}`, grupo=`{{ regexReplaceAll \"/[^/]*[0-9]{3,}[^/]*|/[0-9]+(/|$)\" (regexReplaceAll \"[?].*$\" .path \"\") \"/{id}${1}\" }}` | label_format url=`{{ if eq \"$numeros\" \"valor\" }}{{ regexReplaceAll \"[?].*$\" .path \"\" }}{{ else }}{{ .grupo }}{{ end }}` | ns=~\"$namespace\" | service=~\"$servico\" | (grupo=\"$url\" or url=\"$url\" or grupo=~\"$url\" or path=~\"$url\") | duration >= $minimo | unwrap duration | __error__=\"\" [$__range]) by (ns, service, method, url)",
+          "queryType": "instant",
+          "editorMode": "code",
+          "format": "table"
+        },
+        {
+          "refId": "D",
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "expr": "max_over_time({container=\"istio-proxy\", namespace=~\"l1-gw-istio|$namespace\"} |~ `\"upstream_cluster\":\"($origem)` | json path=\"path\", method=\"method\", response_code=\"response_code\", duration=\"duration\", upstream_cluster=\"upstream_cluster\" | __error__=\"\" | response_code != 101 | method != \"\" | path !~ \"$ocultar\" | label_format service=`{{ if hasPrefix \"inbound\" .upstream_cluster }}{{ .service_name }}{{ else }}{{ regexReplaceAll \"^outbound[|][0-9]*[|][^|]*[|]([^.]*).*$\" .upstream_cluster \"${1}\" }}{{ end }}`, ns=`{{ if hasPrefix \"inbound\" .upstream_cluster }}{{ .namespace }}{{ else }}{{ regexReplaceAll \"^outbound[|][0-9]*[|][^|]*[|][^.]*[.]([^.]*).*$\" .upstream_cluster \"${1}\" }}{{ end }}`, grupo=`{{ regexReplaceAll \"/[^/]*[0-9]{3,}[^/]*|/[0-9]+(/|$)\" (regexReplaceAll \"[?].*$\" .path \"\") \"/{id}${1}\" }}` | label_format url=`{{ if eq \"$numeros\" \"valor\" }}{{ regexReplaceAll \"[?].*$\" .path \"\" }}{{ else }}{{ .grupo }}{{ end }}` | ns=~\"$namespace\" | service=~\"$servico\" | (grupo=\"$url\" or url=\"$url\" or grupo=~\"$url\" or path=~\"$url\") | duration >= $minimo | unwrap duration | __error__=\"\" [$__range]) by (ns, service, method, url)",
+          "queryType": "instant",
+          "editorMode": "code",
+          "format": "table"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "indexByName": {
+              "ns": 1,
+              "service": 2,
+              "method": 3,
+              "url": 4
+            },
+            "renameByName": {}
+          }
+        }
+      ],
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "sortBy": [
+          {
+            "displayName": "95% até",
+            "desc": true
+          }
+        ],
+        "footer": {
+          "show": false
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "filterable": true
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "ns"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Namespace"
+              },
+              {
+                "id": "custom.width",
+                "value": 210
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "service"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Serviço"
+              },
+              {
+                "id": "custom.width",
+                "value": 250
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "method"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Método"
+              },
+              {
+                "id": "custom.width",
+                "value": 90
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "url"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "URL"
+              },
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Ver as chamadas desta URL",
+                    "url": "/d/response-time-by-url?${__url_time_range}&${datasource:queryparam}&${servico:queryparam}&${origem:queryparam}&${minimo:queryparam}&${ocultar:queryparam}&var-namespace=${__data.fields.ns:percentencode}&var-url=${__data.fields.url:percentencode}&var-numeros=valor",
+                    "targetBlank": false
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Value #A"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Chamadas"
+              },
+              {
+                "id": "unit",
+                "value": "short"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.width",
+                "value": 110
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Value #B"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Média"
+              },
+              {
+                "id": "unit",
+                "value": "ms"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "custom.width",
+                "value": 110
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Value #C"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "95% até"
+              },
+              {
+                "id": "unit",
+                "value": "ms"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "custom.width",
+                "value": 240
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "gauge",
+                  "mode": "gradient",
+                  "valueDisplayMode": "text"
+                }
+              },
+              {
+                "id": "min",
+                "value": 0
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": null
+                    },
+                    {
+                      "color": "yellow",
+                      "value": 1000
+                    },
+                    {
+                      "color": "orange",
+                      "value": 5000
+                    },
+                    {
+                      "color": "red",
+                      "value": 30000
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Value #D"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Pior"
+              },
+              {
+                "id": "unit",
+                "value": "ms"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "custom.width",
+                "value": 110
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": null
+                    },
+                    {
+                      "color": "yellow",
+                      "value": 1000
+                    },
+                    {
+                      "color": "orange",
+                      "value": 5000
+                    },
+                    {
+                      "color": "red",
+                      "value": 30000
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 103,
+      "type": "row",
+      "title": "Chamadas",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 32,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 9,
+      "title": "Últimas 1.000 chamadas",
+      "type": "table",
+      "description": "As 1.000 chamadas mais recentes do filtro. Clique no título da coluna para ordenar e no funil para filtrar. Para as lentas do período todo, use \"Tempo mínimo\" no topo.",
+      "datasource": {
+        "type": "loki",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 33,
+        "w": 24,
+        "h": 14
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "expr": "{container=\"istio-proxy\", namespace=~\"l1-gw-istio|$namespace\"} |~ `\"upstream_cluster\":\"($origem)` | json path=\"path\", method=\"method\", response_code=\"response_code\", duration=\"duration\", upstream_cluster=\"upstream_cluster\", caller=\"downstream_remote_address\" | __error__=\"\" | response_code != 101 | method != \"\" | path !~ \"$ocultar\" | label_format service=`{{ if hasPrefix \"inbound\" .upstream_cluster }}{{ .service_name }}{{ else }}{{ regexReplaceAll \"^outbound[|][0-9]*[|][^|]*[|]([^.]*).*$\" .upstream_cluster \"${1}\" }}{{ end }}`, ns=`{{ if hasPrefix \"inbound\" .upstream_cluster }}{{ .namespace }}{{ else }}{{ regexReplaceAll \"^outbound[|][0-9]*[|][^|]*[|][^.]*[.]([^.]*).*$\" .upstream_cluster \"${1}\" }}{{ end }}`, entrada=`{{ if hasPrefix \"inbound\" .upstream_cluster }}entre serviços{{ else }}gateway{{ end }}`, grupo=`{{ regexReplaceAll \"/[^/]*[0-9]{3,}[^/]*|/[0-9]+(/|$)\" (regexReplaceAll \"[?].*$\" .path \"\") \"/{id}${1}\" }}` | label_format url=`{{ if eq \"$numeros\" \"valor\" }}{{ regexReplaceAll \"[?].*$\" .path \"\" }}{{ else }}{{ .grupo }}{{ end }}` | ns=~\"$namespace\" | service=~\"$servico\" | (grupo=\"$url\" or url=\"$url\" or grupo=~\"$url\" or path=~\"$url\") | duration >= $minimo",
+          "queryType": "range",
+          "editorMode": "code",
+          "maxLines": 1000
+        }
+      ],
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "sortBy": [
+          {
+            "displayName": "Hora",
+            "desc": true
+          }
+        ]
+      },
+      "transformations": [
+        {
+          "id": "extractFields",
+          "options": {
+            "source": "labels",
+            "format": "json",
+            "replace": true,
+            "keepTime": true
+          }
+        },
+        {
+          "id": "filterFieldsByName",
+          "options": {
+            "include": {
+              "names": [
+                "Time",
+                "response_code",
+                "duration",
+                "method",
+                "path",
+                "ns",
+                "service",
+                "caller"
+              ]
+            }
+          }
+        },
+        {
+          "id": "convertFieldType",
+          "options": {
+            "fields": {},
+            "conversions": [
+              {
+                "targetField": "duration",
+                "destinationType": "number"
+              },
+              {
+                "targetField": "response_code",
+                "destinationType": "number"
+              }
+            ]
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {},
+            "indexByName": {
+              "Time": 0,
+              "response_code": 1,
+              "duration": 2,
+              "method": 3,
+              "path": 4,
+              "ns": 5,
+              "service": 6,
+              "caller": 7
+            },
+            "renameByName": {}
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "filterable": true,
+            "inspect": false
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Time"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Hora"
+              },
+              {
+                "id": "custom.width",
+                "value": 180
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "response_code"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Status"
+              },
+              {
+                "id": "custom.width",
+                "value": 90
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "purple",
+                      "value": null
+                    },
+                    {
+                      "color": "green",
+                      "value": 200
+                    },
+                    {
+                      "color": "blue",
+                      "value": 300
+                    },
+                    {
+                      "color": "orange",
+                      "value": 400
+                    },
+                    {
+                      "color": "red",
+                      "value": 500
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "duration"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Tempo"
+              },
+              {
+                "id": "custom.width",
+                "value": 110
+              },
+              {
+                "id": "unit",
+                "value": "ms"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": null
+                    },
+                    {
+                      "color": "yellow",
+                      "value": 1000
+                    },
+                    {
+                      "color": "orange",
+                      "value": 5000
+                    },
+                    {
+                      "color": "red",
+                      "value": 30000
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "method"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Método"
+              },
+              {
+                "id": "custom.width",
+                "value": 100
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "path"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "URL completa"
+              },
+              {
+                "id": "custom.wrapText",
+                "value": true
+              },
+              {
+                "id": "custom.inspect",
+                "value": true
+              },
+              {
+                "id": "custom.minWidth",
+                "value": 400
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "ns"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Namespace"
+              },
+              {
+                "id": "custom.width",
+                "value": 220
+              },
+              {
+                "id": "custom.wrapText",
+                "value": true
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "service"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Serviço"
+              },
+              {
+                "id": "custom.width",
+                "value": 220
+              },
+              {
+                "id": "custom.wrapText",
+                "value": true
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "caller"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Quem chamou"
+              },
+              {
+                "id": "custom.width",
+                "value": 180
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 104,
+      "type": "row",
+      "title": "Detalhe das chamadas (abra para ver todos os campos do log)",
+      "collapsed": true,
+      "gridPos": {
+        "x": 0,
+        "y": 47,
+        "w": 24,
+        "h": 1
+      },
+      "panels": [
+        {
+          "id": 10,
+          "title": "Detalhe das chamadas",
+          "type": "logs",
+          "description": "As mesmas chamadas, com os filtros do topo. Clique na linha para ver todos os campos. A URL aparece decodificada (%20 vira espaço); a original está no campo path.",
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 48,
+            "w": 24,
+            "h": 12
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "loki",
+                "uid": "${datasource}"
+              },
+              "expr": "{container=\"istio-proxy\", namespace=~\"l1-gw-istio|$namespace\"} |~ `\"upstream_cluster\":\"($origem)` | json path=\"path\", method=\"method\", response_code=\"response_code\", duration=\"duration\", upstream_cluster=\"upstream_cluster\", caller=\"downstream_remote_address\" | __error__=\"\" | response_code != 101 | method != \"\" | path !~ \"$ocultar\" | label_format service=`{{ if hasPrefix \"inbound\" .upstream_cluster }}{{ .service_name }}{{ else }}{{ regexReplaceAll \"^outbound[|][0-9]*[|][^|]*[|]([^.]*).*$\" .upstream_cluster \"${1}\" }}{{ end }}`, ns=`{{ if hasPrefix \"inbound\" .upstream_cluster }}{{ .namespace }}{{ else }}{{ regexReplaceAll \"^outbound[|][0-9]*[|][^|]*[|][^.]*[.]([^.]*).*$\" .upstream_cluster \"${1}\" }}{{ end }}`, entrada=`{{ if hasPrefix \"inbound\" .upstream_cluster }}entre serviços{{ else }}gateway{{ end }}`, grupo=`{{ regexReplaceAll \"/[^/]*[0-9]{3,}[^/]*|/[0-9]+(/|$)\" (regexReplaceAll \"[?].*$\" .path \"\") \"/{id}${1}\" }}` | label_format url=`{{ if eq \"$numeros\" \"valor\" }}{{ regexReplaceAll \"[?].*$\" .path \"\" }}{{ else }}{{ .grupo }}{{ end }}` | ns=~\"$namespace\" | service=~\"$servico\" | (grupo=\"$url\" or url=\"$url\" or grupo=~\"$url\" or path=~\"$url\") | duration >= $minimo | json request_id=\"request_id\", user_agent=\"user_agent\", x_forwarded_for=\"x_forwarded_for\", authority=\"authority\", protocol=\"protocol\", response_flags=\"response_flags\", response_code_details=\"response_code_details\", response_duration=\"response_duration\", upstream_service_time=\"upstream_service_time\", upstream_host=\"upstream_host\", bytes_sent=\"bytes_sent\", bytes_received=\"bytes_received\" | line_format `{{ .response_code }} | {{ .duration }} ms | {{ .method }} {{ urldecode .path }} | {{ .ns }}/{{ .service }} | de {{ .caller }}`",
+              "queryType": "range",
+              "editorMode": "code",
+              "maxLines": 200
+            }
+          ],
+          "options": {
+            "showTime": true,
+            "showLabels": false,
+            "showCommonLabels": false,
+            "wrapLogMessage": true,
+            "enableLogDetails": true,
+            "sortOrder": "Descending",
+            "dedupStrategy": "none",
+            "prettifyLogMessage": false
+          }
+        }
+      ]
+    },
+    {
+      "id": 105,
+      "type": "row",
+      "title": "Timeouts (abra para ver a lista)",
+      "collapsed": true,
+      "gridPos": {
+        "x": 0,
+        "y": 48,
+        "w": 24,
+        "h": 1
+      },
+      "panels": [
+        {
+          "id": 7,
+          "title": "Timeouts",
+          "type": "table",
+          "description": "Status | tempo | URL | serviço | IP de quem chamou.",
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 49,
+            "w": 24,
+            "h": 10
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "loki",
+                "uid": "${datasource}"
+              },
+              "expr": "{container=\"istio-proxy\", namespace=~\"l1-gw-istio|$namespace\"} |~ `\"upstream_cluster\":\"($origem)` | json path=\"path\", method=\"method\", response_code=\"response_code\", duration=\"duration\", upstream_cluster=\"upstream_cluster\", caller=\"downstream_remote_address\" | __error__=\"\" | response_code != 101 | method != \"\" | path !~ \"$ocultar\" | label_format service=`{{ if hasPrefix \"inbound\" .upstream_cluster }}{{ .service_name }}{{ else }}{{ regexReplaceAll \"^outbound[|][0-9]*[|][^|]*[|]([^.]*).*$\" .upstream_cluster \"${1}\" }}{{ end }}`, ns=`{{ if hasPrefix \"inbound\" .upstream_cluster }}{{ .namespace }}{{ else }}{{ regexReplaceAll \"^outbound[|][0-9]*[|][^|]*[|][^.]*[.]([^.]*).*$\" .upstream_cluster \"${1}\" }}{{ end }}`, entrada=`{{ if hasPrefix \"inbound\" .upstream_cluster }}entre serviços{{ else }}gateway{{ end }}`, grupo=`{{ regexReplaceAll \"/[^/]*[0-9]{3,}[^/]*|/[0-9]+(/|$)\" (regexReplaceAll \"[?].*$\" .path \"\") \"/{id}${1}\" }}` | label_format url=`{{ if eq \"$numeros\" \"valor\" }}{{ regexReplaceAll \"[?].*$\" .path \"\" }}{{ else }}{{ .grupo }}{{ end }}` | ns=~\"$namespace\" | service=~\"$servico\" | (grupo=\"$url\" or url=\"$url\" or grupo=~\"$url\" or path=~\"$url\") | duration >= $minimo | (response_code = 504 or duration > 60000 or (response_code = 0 and duration > 30000))",
+              "queryType": "range",
+              "editorMode": "code",
+              "maxLines": 1000
+            }
+          ],
+          "options": {
+            "showHeader": true,
+            "cellHeight": "sm",
+            "sortBy": [
+              {
+                "displayName": "Hora",
+                "desc": true
+              }
+            ]
+          },
+          "transformations": [
+            {
+              "id": "extractFields",
+              "options": {
+                "source": "labels",
+                "format": "json",
+                "replace": true,
+                "keepTime": true
+              }
+            },
+            {
+              "id": "filterFieldsByName",
+              "options": {
+                "include": {
+                  "names": [
+                    "Time",
+                    "response_code",
+                    "duration",
+                    "method",
+                    "path",
+                    "ns",
+                    "service",
+                    "caller"
+                  ]
+                }
+              }
+            },
+            {
+              "id": "convertFieldType",
+              "options": {
+                "fields": {},
+                "conversions": [
+                  {
+                    "targetField": "duration",
+                    "destinationType": "number"
+                  },
+                  {
+                    "targetField": "response_code",
+                    "destinationType": "number"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "organize",
+              "options": {
+                "excludeByName": {},
+                "indexByName": {
+                  "Time": 0,
+                  "response_code": 1,
+                  "duration": 2,
+                  "method": 3,
+                  "path": 4,
+                  "ns": 5,
+                  "service": 6,
+                  "caller": 7
+                },
+                "renameByName": {}
+              }
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "custom": {
+                "align": "auto",
+                "filterable": true,
+                "inspect": false
+              }
+            },
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Time"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "Hora"
+                  },
+                  {
+                    "id": "custom.width",
+                    "value": 180
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "response_code"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "Status"
+                  },
+                  {
+                    "id": "custom.width",
+                    "value": 90
+                  },
+                  {
+                    "id": "custom.cellOptions",
+                    "value": {
+                      "type": "color-text"
+                    }
+                  },
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "thresholds"
+                    }
+                  },
+                  {
+                    "id": "thresholds",
+                    "value": {
+                      "mode": "absolute",
+                      "steps": [
+                        {
+                          "color": "purple",
+                          "value": null
+                        },
+                        {
+                          "color": "green",
+                          "value": 200
+                        },
+                        {
+                          "color": "blue",
+                          "value": 300
+                        },
+                        {
+                          "color": "orange",
+                          "value": 400
+                        },
+                        {
+                          "color": "red",
+                          "value": 500
+                        }
+                      ]
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "duration"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "Tempo"
+                  },
+                  {
+                    "id": "custom.width",
+                    "value": 110
+                  },
+                  {
+                    "id": "unit",
+                    "value": "ms"
+                  },
+                  {
+                    "id": "decimals",
+                    "value": 1
+                  },
+                  {
+                    "id": "custom.cellOptions",
+                    "value": {
+                      "type": "color-text"
+                    }
+                  },
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "thresholds"
+                    }
+                  },
+                  {
+                    "id": "thresholds",
+                    "value": {
+                      "mode": "absolute",
+                      "steps": [
+                        {
+                          "color": "green",
+                          "value": null
+                        },
+                        {
+                          "color": "yellow",
+                          "value": 1000
+                        },
+                        {
+                          "color": "orange",
+                          "value": 5000
+                        },
+                        {
+                          "color": "red",
+                          "value": 30000
+                        }
+                      ]
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "method"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "Método"
+                  },
+                  {
+                    "id": "custom.width",
+                    "value": 100
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "path"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "URL completa"
+                  },
+                  {
+                    "id": "custom.wrapText",
+                    "value": true
+                  },
+                  {
+                    "id": "custom.inspect",
+                    "value": true
+                  },
+                  {
+                    "id": "custom.minWidth",
+                    "value": 400
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "ns"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "Namespace"
+                  },
+                  {
+                    "id": "custom.width",
+                    "value": 220
+                  },
+                  {
+                    "id": "custom.wrapText",
+                    "value": true
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "service"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "Serviço"
+                  },
+                  {
+                    "id": "custom.width",
+                    "value": 220
+                  },
+                  {
+                    "id": "custom.wrapText",
+                    "value": true
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "caller"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "Quem chamou"
+                  },
+                  {
+                    "id": "custom.width",
+                    "value": 180
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": 106,
+      "type": "row",
+      "title": "Erros por URL (abra para ver a lista)",
+      "collapsed": true,
+      "gridPos": {
+        "x": 0,
+        "y": 49,
+        "w": 24,
+        "h": 1
+      },
+      "panels": [
+        {
+          "id": 8,
+          "title": "Erros por URL",
+          "type": "table",
+          "description": "Respostas 4xx e 5xx. Clique na URL para filtrar o painel por ela.",
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 50,
+            "w": 24,
+            "h": 10
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "loki",
+                "uid": "${datasource}"
+              },
+              "expr": "sum by (ns, service, method, url, response_code) (count_over_time({container=\"istio-proxy\", namespace=~\"l1-gw-istio|$namespace\"} |~ `\"upstream_cluster\":\"($origem)` | json path=\"path\", method=\"method\", response_code=\"response_code\", duration=\"duration\", upstream_cluster=\"upstream_cluster\" | __error__=\"\" | response_code != 101 | method != \"\" | path !~ \"$ocultar\" | label_format service=`{{ if hasPrefix \"inbound\" .upstream_cluster }}{{ .service_name }}{{ else }}{{ regexReplaceAll \"^outbound[|][0-9]*[|][^|]*[|]([^.]*).*$\" .upstream_cluster \"${1}\" }}{{ end }}`, ns=`{{ if hasPrefix \"inbound\" .upstream_cluster }}{{ .namespace }}{{ else }}{{ regexReplaceAll \"^outbound[|][0-9]*[|][^|]*[|][^.]*[.]([^.]*).*$\" .upstream_cluster \"${1}\" }}{{ end }}`, grupo=`{{ regexReplaceAll \"/[^/]*[0-9]{3,}[^/]*|/[0-9]+(/|$)\" (regexReplaceAll \"[?].*$\" .path \"\") \"/{id}${1}\" }}` | label_format url=`{{ if eq \"$numeros\" \"valor\" }}{{ regexReplaceAll \"[?].*$\" .path \"\" }}{{ else }}{{ .grupo }}{{ end }}` | ns=~\"$namespace\" | service=~\"$servico\" | (grupo=\"$url\" or url=\"$url\" or grupo=~\"$url\" or path=~\"$url\") | duration >= $minimo | response_code >= 400 [$__range]))",
+              "queryType": "instant",
+              "editorMode": "code",
+              "format": "table"
+            }
+          ],
+          "transformations": [
+            {
+              "id": "merge",
+              "options": {}
+            },
+            {
+              "id": "organize",
+              "options": {
+                "excludeByName": {
+                  "Time": true
+                },
+                "indexByName": {
+                  "ns": 1,
+                  "service": 2,
+                  "method": 3,
+                  "url": 4
+                },
+                "renameByName": {}
+              }
+            }
+          ],
+          "options": {
+            "showHeader": true,
+            "cellHeight": "sm",
+            "sortBy": [
+              {
+                "displayName": "Quantidade",
+                "desc": true
+              }
+            ],
+            "footer": {
+              "show": false
+            }
+          },
+          "fieldConfig": {
+            "defaults": {
+              "custom": {
+                "align": "auto",
+                "filterable": true
+              }
+            },
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "ns"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "Namespace"
+                  },
+                  {
+                    "id": "custom.width",
+                    "value": 210
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "service"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "Serviço"
+                  },
+                  {
+                    "id": "custom.width",
+                    "value": 250
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "method"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "Método"
+                  },
+                  {
+                    "id": "custom.width",
+                    "value": 90
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "url"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "URL"
+                  },
+                  {
+                    "id": "links",
+                    "value": [
+                      {
+                        "title": "Ver as chamadas desta URL",
+                        "url": "/d/response-time-by-url?${__url_time_range}&${datasource:queryparam}&${servico:queryparam}&${origem:queryparam}&${minimo:queryparam}&${ocultar:queryparam}&var-namespace=${__data.fields.ns:percentencode}&var-url=${__data.fields.url:percentencode}&var-numeros=valor",
+                        "targetBlank": false
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "response_code"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "Status"
+                  },
+                  {
+                    "id": "custom.width",
+                    "value": 90
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Value #A"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "Quantidade"
+                  },
+                  {
+                    "id": "unit",
+                    "value": "short"
+                  },
+                  {
+                    "id": "decimals",
+                    "value": 0
+                  },
+                  {
+                    "id": "custom.width",
+                    "value": 120
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "annotations": {
+    "list": []
+  },
+  "description": "Access log em JSON do Istio, no Loki, de qualquer namespace com sidecar. \"Todas as chamadas\" conta cada uma uma vez, no serviço que recebeu. Erro gerado no próprio gateway e destino sem sidecar só aparecem em \"Só o que entrou pelos gateways\". Conexões WebSocket (101) e TCP (sem URL) ficam de fora. Desenho baseado no dashboard 14876 do grafana.com.",
+  "templating": {
+    "list": [
+      {
+        "name": "datasource",
+        "label": "Loki",
+        "type": "datasource",
+        "query": "loki",
+        "current": {
+          "text": "Loki",
+          "value": "loki"
+        },
+        "hide": 2
+      },
+      {
+        "name": "namespace",
+        "label": "Namespace",
+        "type": "query",
+        "datasource": {
+          "type": "loki",
+          "uid": "${datasource}"
+        },
+        "query": {
+          "type": 1,
+          "label": "namespace",
+          "stream": "",
+          "refId": "V"
+        },
+        "refresh": 2,
+        "sort": 1,
+        "multi": true,
+        "includeAll": true,
+        "allValue": ".+",
+        "allowCustomValue": true,
+        "current": {
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        },
+        "options": []
+      },
+      {
+        "name": "servico",
+        "label": "Serviço",
+        "type": "query",
+        "datasource": {
+          "type": "loki",
+          "uid": "${datasource}"
+        },
+        "query": {
+          "type": 1,
+          "label": "service_name",
+          "stream": "{namespace=~\"$namespace\"}",
+          "refId": "V"
+        },
+        "refresh": 2,
+        "sort": 1,
+        "multi": true,
+        "includeAll": true,
+        "allValue": ".+",
+        "allowCustomValue": true,
+        "current": {
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        },
+        "options": []
+      },
+      {
+        "name": "origem",
+        "label": "Ver",
+        "type": "custom",
+        "query": "Todas as chamadas : inbound, Só o que entrou pelos gateways : outbound",
+        "current": {
+          "text": "Todas as chamadas",
+          "value": "inbound"
+        },
+        "options": [
+          {
+            "text": "Todas as chamadas",
+            "value": "inbound",
+            "selected": true
+          },
+          {
+            "text": "Só o que entrou pelos gateways",
+            "value": "outbound",
+            "selected": false
+          }
+        ]
+      },
+      {
+        "name": "ocultar",
+        "label": "Ocultar",
+        "type": "custom",
+        "query": "Métricas - health check - Eureka e consultas ao Loki : (/metrics|/eureka|/health|/livez|/readyz|/ready|/loki/api).*|.*/actuator/.*, Nada : -",
+        "current": {
+          "text": "Métricas - health check - Eureka e consultas ao Loki",
+          "value": "(/metrics|/eureka|/health|/livez|/readyz|/ready|/loki/api).*|.*/actuator/.*"
+        },
+        "options": [
+          {
+            "text": "Métricas - health check - Eureka e consultas ao Loki",
+            "value": "(/metrics|/eureka|/health|/livez|/readyz|/ready|/loki/api).*|.*/actuator/.*",
+            "selected": true
+          },
+          {
+            "text": "Nada",
+            "value": "-",
+            "selected": false
+          }
+        ]
+      },
+      {
+        "name": "url",
+        "label": "URL (regex)",
+        "type": "textbox",
+        "query": ".*",
+        "current": {
+          "text": ".*",
+          "value": ".*"
+        },
+        "options": [
+          {
+            "selected": true,
+            "text": ".*",
+            "value": ".*"
+          }
+        ]
+      },
+      {
+        "name": "numeros",
+        "label": "Números na URL",
+        "type": "custom",
+        "query": "Agrupar em {id} : agrupar, Mostrar o valor : valor",
+        "current": {
+          "text": "Agrupar em {id}",
+          "value": "agrupar"
+        },
+        "options": [
+          {
+            "text": "Agrupar em {id}",
+            "value": "agrupar",
+            "selected": true
+          },
+          {
+            "text": "Mostrar o valor",
+            "value": "valor",
+            "selected": false
+          }
+        ]
+      },
+      {
+        "name": "minimo",
+        "label": "Tempo mínimo (ms)",
+        "type": "textbox",
+        "query": "0",
+        "current": {
+          "text": "0",
+          "value": "0"
+        },
+        "options": [
+          {
+            "selected": true,
+            "text": "0",
+            "value": "0"
+          }
+        ]
+      }
+    ]
+  },
+  "links": [
+    {
+      "title": "Limpar filtros",
+      "type": "link",
+      "icon": "cloud",
+      "url": "/d/response-time-by-url",
+      "keepTime": true,
+      "includeVars": false,
+      "targetBlank": false,
+      "asDropdown": false,
+      "tags": [],
+      "tooltip": ""
+    }
+  ]
+}

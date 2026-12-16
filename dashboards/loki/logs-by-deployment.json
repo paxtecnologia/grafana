@@ -1,0 +1,706 @@
+{
+  "title": "Logs por namespace e deployment",
+  "uid": "logs-by-deployment",
+  "tags": [
+    "loki",
+    "logs"
+  ],
+  "schemaVersion": 41,
+  "editable": false,
+  "timezone": "browser",
+  "time": {
+    "from": "now-1h",
+    "to": "now"
+  },
+  "refresh": "",
+  "graphTooltip": 1,
+  "annotations": {
+    "list": []
+  },
+  "description": "Log de qualquer namespace, por deployment (também StatefulSet e DaemonSet). Nas ferramentas de infra o nome é o do produto (ex.: grafana), não o do deployment. A busca olha só a mensagem, aceita regex e ignora maiúsculas. Os gateways só têm log do Istio: escolha \"Aplicação e Istio\" em Ver.",
+  "links": [
+    {
+      "title": "Limpar filtros",
+      "type": "link",
+      "icon": "cloud",
+      "url": "/d/logs-by-deployment",
+      "keepTime": true,
+      "includeVars": false,
+      "targetBlank": false,
+      "asDropdown": false,
+      "tags": [],
+      "tooltip": ""
+    },
+    {
+      "title": "Tempo de resposta por URL",
+      "type": "link",
+      "icon": "dashboard",
+      "url": "/d/response-time-by-url?${namespace:queryparam}",
+      "keepTime": true,
+      "includeVars": false,
+      "targetBlank": false,
+      "asDropdown": false,
+      "tags": [],
+      "tooltip": ""
+    }
+  ],
+  "templating": {
+    "list": [
+      {
+        "name": "datasource",
+        "label": "Loki",
+        "type": "datasource",
+        "query": "loki",
+        "current": {
+          "text": "Loki",
+          "value": "loki"
+        },
+        "hide": 2
+      },
+      {
+        "name": "prometheus",
+        "label": "Prometheus",
+        "type": "datasource",
+        "query": "prometheus",
+        "current": {
+          "text": "Prometheus",
+          "value": "prometheus"
+        },
+        "hide": 2
+      },
+      {
+        "name": "namespace",
+        "label": "Namespace",
+        "type": "query",
+        "datasource": {
+          "type": "loki",
+          "uid": "${datasource}"
+        },
+        "query": {
+          "type": 1,
+          "label": "namespace",
+          "stream": "",
+          "refId": "V"
+        },
+        "refresh": 2,
+        "sort": 1,
+        "multi": true,
+        "includeAll": true,
+        "allValue": ".+",
+        "allowCustomValue": true,
+        "current": {
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        },
+        "options": []
+      },
+      {
+        "name": "deployment",
+        "label": "Deployment",
+        "type": "query",
+        "datasource": {
+          "type": "loki",
+          "uid": "${datasource}"
+        },
+        "query": {
+          "type": 1,
+          "label": "service_name",
+          "stream": "{namespace=~\"$namespace\", container!~\"$ver\"}",
+          "refId": "V"
+        },
+        "refresh": 2,
+        "sort": 1,
+        "multi": true,
+        "includeAll": true,
+        "allValue": ".+",
+        "allowCustomValue": true,
+        "current": {
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        },
+        "options": []
+      },
+      {
+        "name": "pod",
+        "label": "Pod",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${prometheus}"
+        },
+        "definition": "label_values(kube_pod_info{namespace=~\"$namespace\", pod=~\".*($deployment).*\"}, pod)",
+        "query": {
+          "qryType": 1,
+          "query": "label_values(kube_pod_info{namespace=~\"$namespace\", pod=~\".*($deployment).*\"}, pod)",
+          "refId": "V"
+        },
+        "refresh": 2,
+        "sort": 1,
+        "multi": true,
+        "includeAll": true,
+        "allValue": ".+",
+        "allowCustomValue": true,
+        "current": {
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        },
+        "options": []
+      },
+      {
+        "name": "nivel",
+        "label": "Nível",
+        "type": "custom",
+        "query": "Erro : error, Aviso : warning, Info : info, Debug : debug, Sem nível : unknown",
+        "multi": true,
+        "includeAll": true,
+        "allValue": ".+",
+        "allowCustomValue": false,
+        "current": {
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        },
+        "options": []
+      },
+      {
+        "name": "ver",
+        "label": "Ver",
+        "type": "custom",
+        "query": "Só a aplicação : istio-proxy|istio-init, Aplicação e Istio : -",
+        "current": {
+          "text": "Só a aplicação",
+          "value": "istio-proxy|istio-init"
+        },
+        "options": [
+          {
+            "text": "Só a aplicação",
+            "value": "istio-proxy|istio-init",
+            "selected": true
+          },
+          {
+            "text": "Aplicação e Istio",
+            "value": "-",
+            "selected": false
+          }
+        ]
+      },
+      {
+        "name": "busca",
+        "label": "Buscar na mensagem",
+        "type": "textbox",
+        "query": "",
+        "current": {
+          "text": "",
+          "value": ""
+        },
+        "options": [
+          {
+            "selected": true,
+            "text": "",
+            "value": ""
+          }
+        ]
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Linhas por nível",
+      "type": "timeseries",
+      "description": "Nível lido no texto do log. \"Sem nível\" é a linha que não traz nível: stack trace, SQL em várias linhas e access log.",
+      "datasource": {
+        "type": "loki",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 10
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "expr": "sum by (nivel) (count_over_time({namespace=~\"$namespace\", service_name=~\"$deployment\", container!~\"$ver\"} |~ `\"pod_name\":\"($pod)\"` | json log=\"log\", lv=\"level\", msg=\"msg\", message=\"message\", err=\"error\", verb=\"method\", url=\"path\", status=\"response_code\", ms=\"duration\" | line_format `{{ if .log }}{{ .log }}{{ else if or .msg .message }}{{ .lv }} {{ .msg }}{{ .message }} {{ .err }}{{ else if .url }}{{ .verb }} {{ .url }} | {{ .status }} | {{ .ms }} ms{{ else }}{{ __line__ }}{{ end }}` |~ `(?i)$busca` | regexp `(?:^[\\[(\\d].{0,60}?[\\s\\[(]|^|\\blevel=)(?P<nv>(?i:fatal|critical|severe|panic|error|erro|err|warning|warn|wrn|info|inf|notice|debug|dbg|trace))[\\])\\s:]|^(?P<klog>[IWEF])\\d{4} ` | label_format nivel=`{{ $n := lower (substr 0 1 (printf \"%s%s%s?\" .nv .klog .lv)) }}{{ if contains $n \"fcspe\" }}error{{ else if eq $n \"w\" }}warning{{ else if contains $n \"in\" }}info{{ else if contains $n \"dt\" }}debug{{ else }}unknown{{ end }}` | nivel=~\"$nivel\" [$__auto]))",
+          "editorMode": "code",
+          "queryType": "range",
+          "legendFormat": "{{nivel}}"
+        }
+      ],
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": [
+            "sum"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "min": 0,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "bars",
+            "lineWidth": 1,
+            "fillOpacity": 80,
+            "gradientMode": "none",
+            "showPoints": "never",
+            "spanNulls": false,
+            "lineInterpolation": "linear",
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            }
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "error"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Erro"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "warning"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Aviso"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "info"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Info"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "debug"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Debug"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "unknown"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Sem nível"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "gray"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 2,
+      "title": "Deployments",
+      "type": "table",
+      "description": "Clique no deployment para ver só o log dele, ou no número de erros ou avisos para ver só essas linhas. Esta tabela não usa o filtro Nível.",
+      "datasource": {
+        "type": "loki",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 12,
+        "h": 10
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "expr": "sum by (namespace, service_name) (count_over_time({namespace=~\"$namespace\", service_name=~\"$deployment\", container!~\"$ver\"} |~ `\"pod_name\":\"($pod)\"` | json log=\"log\", lv=\"level\", msg=\"msg\", message=\"message\", err=\"error\", verb=\"method\", url=\"path\", status=\"response_code\", ms=\"duration\" | line_format `{{ if .log }}{{ .log }}{{ else if or .msg .message }}{{ .lv }} {{ .msg }}{{ .message }} {{ .err }}{{ else if .url }}{{ .verb }} {{ .url }} | {{ .status }} | {{ .ms }} ms{{ else }}{{ __line__ }}{{ end }}` |~ `(?i)$busca` | regexp `(?:^[\\[(\\d].{0,60}?[\\s\\[(]|^|\\blevel=)(?P<nv>(?i:fatal|critical|severe|panic|error|erro|err|warning|warn|wrn|info|inf|notice|debug|dbg|trace))[\\])\\s:]|^(?P<klog>[IWEF])\\d{4} ` | label_format nivel=`{{ $n := lower (substr 0 1 (printf \"%s%s%s?\" .nv .klog .lv)) }}{{ if contains $n \"fcspe\" }}error{{ else if eq $n \"w\" }}warning{{ else if contains $n \"in\" }}info{{ else if contains $n \"dt\" }}debug{{ else }}unknown{{ end }}` | nivel=\"error\" [$__range]))",
+          "editorMode": "code",
+          "queryType": "instant",
+          "format": "table"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "expr": "sum by (namespace, service_name) (count_over_time({namespace=~\"$namespace\", service_name=~\"$deployment\", container!~\"$ver\"} |~ `\"pod_name\":\"($pod)\"` | json log=\"log\", lv=\"level\", msg=\"msg\", message=\"message\", err=\"error\", verb=\"method\", url=\"path\", status=\"response_code\", ms=\"duration\" | line_format `{{ if .log }}{{ .log }}{{ else if or .msg .message }}{{ .lv }} {{ .msg }}{{ .message }} {{ .err }}{{ else if .url }}{{ .verb }} {{ .url }} | {{ .status }} | {{ .ms }} ms{{ else }}{{ __line__ }}{{ end }}` |~ `(?i)$busca` | regexp `(?:^[\\[(\\d].{0,60}?[\\s\\[(]|^|\\blevel=)(?P<nv>(?i:fatal|critical|severe|panic|error|erro|err|warning|warn|wrn|info|inf|notice|debug|dbg|trace))[\\])\\s:]|^(?P<klog>[IWEF])\\d{4} ` | label_format nivel=`{{ $n := lower (substr 0 1 (printf \"%s%s%s?\" .nv .klog .lv)) }}{{ if contains $n \"fcspe\" }}error{{ else if eq $n \"w\" }}warning{{ else if contains $n \"in\" }}info{{ else if contains $n \"dt\" }}debug{{ else }}unknown{{ end }}` | nivel=\"warning\" [$__range]))",
+          "editorMode": "code",
+          "queryType": "instant",
+          "format": "table"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "expr": "sum by (namespace, service_name) (count_over_time({namespace=~\"$namespace\", service_name=~\"$deployment\", container!~\"$ver\"} |~ `\"pod_name\":\"($pod)\"` | json log=\"log\", lv=\"level\", msg=\"msg\", message=\"message\", err=\"error\", verb=\"method\", url=\"path\", status=\"response_code\", ms=\"duration\" | line_format `{{ if .log }}{{ .log }}{{ else if or .msg .message }}{{ .lv }} {{ .msg }}{{ .message }} {{ .err }}{{ else if .url }}{{ .verb }} {{ .url }} | {{ .status }} | {{ .ms }} ms{{ else }}{{ __line__ }}{{ end }}` |~ `(?i)$busca` | regexp `(?:^[\\[(\\d].{0,60}?[\\s\\[(]|^|\\blevel=)(?P<nv>(?i:fatal|critical|severe|panic|error|erro|err|warning|warn|wrn|info|inf|notice|debug|dbg|trace))[\\])\\s:]|^(?P<klog>[IWEF])\\d{4} ` | label_format nivel=`{{ $n := lower (substr 0 1 (printf \"%s%s%s?\" .nv .klog .lv)) }}{{ if contains $n \"fcspe\" }}error{{ else if eq $n \"w\" }}warning{{ else if contains $n \"in\" }}info{{ else if contains $n \"dt\" }}debug{{ else }}unknown{{ end }}` [$__range]))",
+          "editorMode": "code",
+          "queryType": "instant",
+          "format": "table"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "indexByName": {
+              "namespace": 1,
+              "service_name": 2,
+              "Value #A": 3,
+              "Value #B": 4,
+              "Value #C": 5
+            },
+            "renameByName": {}
+          }
+        }
+      ],
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "sortBy": [
+          {
+            "displayName": "Erros",
+            "desc": true
+          }
+        ],
+        "footer": {
+          "show": false
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "0",
+          "custom": {
+            "align": "auto",
+            "filterable": true
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "namespace"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Namespace"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "service_name"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Deployment"
+              },
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Ver o log deste deployment",
+                    "url": "/d/logs-by-deployment?${__url_time_range}&${datasource:queryparam}&${ver:queryparam}&${busca:queryparam}&var-namespace=${__data.fields.namespace:percentencode}&var-deployment=${__data.fields.service_name:percentencode}&${nivel:queryparam}",
+                    "targetBlank": false
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Value #A"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Erros"
+              },
+              {
+                "id": "unit",
+                "value": "short"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.width",
+                "value": 90
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "text",
+                      "value": null
+                    },
+                    {
+                      "color": "red",
+                      "value": 1
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Ver os erros",
+                    "url": "/d/logs-by-deployment?${__url_time_range}&${datasource:queryparam}&${ver:queryparam}&${busca:queryparam}&var-namespace=${__data.fields.namespace:percentencode}&var-deployment=${__data.fields.service_name:percentencode}&var-nivel=error",
+                    "targetBlank": false
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Value #B"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Avisos"
+              },
+              {
+                "id": "unit",
+                "value": "short"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.width",
+                "value": 90
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "text",
+                      "value": null
+                    },
+                    {
+                      "color": "orange",
+                      "value": 1
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Ver os avisos",
+                    "url": "/d/logs-by-deployment?${__url_time_range}&${datasource:queryparam}&${ver:queryparam}&${busca:queryparam}&var-namespace=${__data.fields.namespace:percentencode}&var-deployment=${__data.fields.service_name:percentencode}&var-nivel=warning",
+                    "targetBlank": false
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Value #C"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Linhas"
+              },
+              {
+                "id": "unit",
+                "value": "short"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.width",
+                "value": 100
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 3,
+      "title": "Log",
+      "type": "logs",
+      "description": "Mais novo em cima. Clique na linha para ver todos os campos. O stack trace fica em \"Sem nível\": para ver junto com o erro, marque Erro e Sem nível.",
+      "datasource": {
+        "type": "loki",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 10,
+        "w": 24,
+        "h": 24
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "expr": "{namespace=~\"$namespace\", service_name=~\"$deployment\", container!~\"$ver\"} |~ `\"pod_name\":\"($pod)\"` | json log=\"log\", lv=\"level\", msg=\"msg\", message=\"message\", err=\"error\", verb=\"method\", url=\"path\", status=\"response_code\", ms=\"duration\", pod=\"kubernetes.pod_name\" | line_format `{{ if .log }}{{ .log }}{{ else if or .msg .message }}{{ .lv }} {{ .msg }}{{ .message }} {{ .err }}{{ else if .url }}{{ .verb }} {{ .url }} | {{ .status }} | {{ .ms }} ms{{ else }}{{ __line__ }}{{ end }}` |~ `(?i)$busca` | regexp `(?:^[\\[(\\d].{0,60}?[\\s\\[(]|^|\\blevel=)(?P<nv>(?i:fatal|critical|severe|panic|error|erro|err|warning|warn|wrn|info|inf|notice|debug|dbg|trace))[\\])\\s:]|^(?P<klog>[IWEF])\\d{4} ` | label_format nivel=`{{ $n := lower (substr 0 1 (printf \"%s%s%s?\" .nv .klog .lv)) }}{{ if contains $n \"fcspe\" }}error{{ else if eq $n \"w\" }}warning{{ else if contains $n \"in\" }}info{{ else if contains $n \"dt\" }}debug{{ else }}unknown{{ end }}` | nivel=~\"$nivel\" | label_format detected_level=nivel | line_format `[{{ .pod }}] {{ __line__ }}`",
+          "editorMode": "code",
+          "queryType": "range",
+          "maxLines": 500
+        }
+      ],
+      "options": {
+        "showTime": true,
+        "showLabels": false,
+        "showCommonLabels": false,
+        "wrapLogMessage": true,
+        "enableLogDetails": true,
+        "sortOrder": "Descending",
+        "dedupStrategy": "none",
+        "prettifyLogMessage": false,
+        "showControls": true,
+        "enableInfiniteScrolling": true
+      }
+    }
+  ]
+}
