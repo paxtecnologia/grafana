@@ -1,5 +1,5 @@
 {
-  "title": "Logs por namespace e deployment",
+  "title": "Logs por namespace e workload",
   "uid": "logs-by-deployment",
   "tags": [
     "loki",
