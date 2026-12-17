@@ -17,7 +17,7 @@
   "annotations": {
     "list": []
   },
-  "description": "Log de qualquer namespace, por deployment (também StatefulSet e DaemonSet). Nas ferramentas de infra o nome é o do produto (ex.: grafana), não o do deployment. A busca olha só a mensagem, aceita regex e ignora maiúsculas. Os gateways só têm log do Istio: escolha \"Aplicação e Istio\" em Ver.",
+  "description": "Log de qualquer namespace, por workload: Deployment, StatefulSet, DaemonSet, CronJob ou Job. O workload sai do nome do pod. A busca olha só a mensagem, aceita regex e ignora maiúsculas. Os gateways só têm log do Istio: escolha \"Aplicação e Istio\" em Ver.",
   "links": [
     {
       "title": "Limpar filtros",
@@ -99,19 +99,21 @@
         "options": []
       },
       {
-        "name": "deployment",
-        "label": "Deployment",
+        "name": "workload",
+        "label": "Workload",
+        "description": "Deployment, StatefulSet, DaemonSet, CronJob ou Job avulso. Os jobs de uma CronJob ficam no nome da CronJob.",
         "type": "query",
         "datasource": {
-          "type": "loki",
-          "uid": "${datasource}"
+          "type": "prometheus",
+          "uid": "${prometheus}"
         },
+        "definition": "query_result(group by (workload) (label_replace(kube_deployment_created{namespace=~\"$namespace\"}, \"workload\", \"$1\", \"deployment\", \"(.+)\") or label_replace(kube_statefulset_created{namespace=~\"$namespace\"}, \"workload\", \"$1\", \"statefulset\", \"(.+)\") or label_replace(kube_daemonset_created{namespace=~\"$namespace\"}, \"workload\", \"$1\", \"daemonset\", \"(.+)\") or label_replace(kube_cronjob_created{namespace=~\"$namespace\"}, \"workload\", \"$1\", \"cronjob\", \"(.+)\") or label_replace(kube_job_owner{namespace=~\"$namespace\", owner_kind=\"<none>\"}, \"workload\", \"$1\", \"job_name\", \"(.+)\")))",
         "query": {
-          "type": 1,
-          "label": "service_name",
-          "stream": "{namespace=~\"$namespace\", container!~\"$ver\"}",
+          "qryType": 3,
+          "query": "query_result(group by (workload) (label_replace(kube_deployment_created{namespace=~\"$namespace\"}, \"workload\", \"$1\", \"deployment\", \"(.+)\") or label_replace(kube_statefulset_created{namespace=~\"$namespace\"}, \"workload\", \"$1\", \"statefulset\", \"(.+)\") or label_replace(kube_daemonset_created{namespace=~\"$namespace\"}, \"workload\", \"$1\", \"daemonset\", \"(.+)\") or label_replace(kube_cronjob_created{namespace=~\"$namespace\"}, \"workload\", \"$1\", \"cronjob\", \"(.+)\") or label_replace(kube_job_owner{namespace=~\"$namespace\", owner_kind=\"<none>\"}, \"workload\", \"$1\", \"job_name\", \"(.+)\")))",
           "refId": "V"
         },
+        "regex": "/workload=\"([^\"]+)\"/",
         "refresh": 2,
         "sort": 1,
         "multi": true,
@@ -136,10 +138,10 @@
           "type": "prometheus",
           "uid": "${prometheus}"
         },
-        "definition": "label_values(kube_pod_info{namespace=~\"$namespace\", pod=~\".*($deployment).*\"}, pod)",
+        "definition": "label_values(kube_pod_info{namespace=~\"$namespace\", pod=~\"($workload)-([0-9]+|[0-9]{8,}-[bcdfghjklmnpqrstvwxz2456789]{5}|[bcdfghjklmnpqrstvwxz2456789]{6,10}-[bcdfghjklmnpqrstvwxz2456789]{5}|[bcdfghjklmnpqrstvwxz2456789]{5})\"}, pod)",
         "query": {
           "qryType": 1,
-          "query": "label_values(kube_pod_info{namespace=~\"$namespace\", pod=~\".*($deployment).*\"}, pod)",
+          "query": "label_values(kube_pod_info{namespace=~\"$namespace\", pod=~\"($workload)-([0-9]+|[0-9]{8,}-[bcdfghjklmnpqrstvwxz2456789]{5}|[bcdfghjklmnpqrstvwxz2456789]{6,10}-[bcdfghjklmnpqrstvwxz2456789]{5}|[bcdfghjklmnpqrstvwxz2456789]{5})\"}, pod)",
           "refId": "V"
         },
         "refresh": 2,
@@ -241,7 +243,7 @@
             "type": "loki",
             "uid": "${datasource}"
           },
-          "expr": "sum by (nivel) (count_over_time({namespace=~\"$namespace\", service_name=~\"$deployment\", container!~\"$ver\"} |~ `\"pod_name\":\"($pod)\"` | json log=\"log\", lv=\"level\", msg=\"msg\", message=\"message\", err=\"error\", verb=\"method\", url=\"path\", status=\"response_code\", ms=\"duration\" | line_format `{{ if .log }}{{ .log }}{{ else if or .msg .message }}{{ .lv }} {{ .msg }}{{ .message }} {{ .err }}{{ else if .url }}{{ .verb }} {{ .url }} | {{ .status }} | {{ .ms }} ms{{ else }}{{ __line__ }}{{ end }}` |~ `(?i)$busca` | regexp `(?:^[\\[(\\d].{0,60}?[\\s\\[(]|^|\\blevel=)(?P<nv>(?i:fatal|critical|severe|panic|error|erro|err|warning|warn|wrn|info|inf|notice|debug|dbg|trace))[\\])\\s:]|^(?P<klog>[IWEF])\\d{4} ` | label_format nivel=`{{ $n := lower (substr 0 1 (printf \"%s%s%s?\" .nv .klog .lv)) }}{{ if contains $n \"fcspe\" }}error{{ else if eq $n \"w\" }}warning{{ else if contains $n \"in\" }}info{{ else if contains $n \"dt\" }}debug{{ else }}unknown{{ end }}` | nivel=~\"$nivel\" [$__auto]))",
+          "expr": "sum by (nivel) (count_over_time({namespace=~\"$namespace\", container!~\"$ver\"} |~ `\"pod_name\":\"($pod)\"` |~ `\"pod_name\":\"($workload)-` | json log=\"log\", lv=\"level\", msg=\"msg\", message=\"message\", err=\"error\", verb=\"method\", url=\"path\", status=\"response_code\", ms=\"duration\", pod=\"kubernetes.pod_name\" | label_format workload=`{{ regexReplaceAll \"-([0-9]+|[0-9]{8,}-[bcdfghjklmnpqrstvwxz2456789]{5}|[bcdfghjklmnpqrstvwxz2456789]{6,10}-[bcdfghjklmnpqrstvwxz2456789]{5}|[bcdfghjklmnpqrstvwxz2456789]{5})$\" .pod \"\" }}` | workload=~\"$workload\" | line_format `{{ if .log }}{{ .log }}{{ else if or .msg .message }}{{ .lv }} {{ .msg }}{{ .message }} {{ .err }}{{ else if .url }}{{ .verb }} {{ .url }} | {{ .status }} | {{ .ms }} ms{{ else }}{{ __line__ }}{{ end }}` |~ `(?i)$busca` | regexp `(?:^[\\[(\\d].{0,60}?[\\s\\[(]|^|\\blevel=)(?P<nv>(?i:fatal|critical|severe|panic|error|erro|err|warning|warn|wrn|info|inf|notice|debug|dbg|trace))[\\])\\s:]|^(?P<klog>[IWEF])\\d{4} ` | label_format nivel=`{{ $n := lower (substr 0 1 (printf \"%s%s%s?\" .nv .klog .lv)) }}{{ if contains $n \"fcspe\" }}error{{ else if eq $n \"w\" }}warning{{ else if contains $n \"in\" }}info{{ else if contains $n \"dt\" }}debug{{ else }}unknown{{ end }}` | nivel=~\"$nivel\" [$__auto]))",
           "editorMode": "code",
           "queryType": "range",
           "legendFormat": "{{nivel}}"
@@ -384,9 +386,9 @@
     },
     {
       "id": 2,
-      "title": "Deployments",
+      "title": "Workloads",
       "type": "table",
-      "description": "Clique no deployment para ver só o log dele, ou no número de erros ou avisos para ver só essas linhas. Esta tabela não usa o filtro Nível.",
+      "description": "Clique no workload para ver só o log dele, ou no número de erros ou avisos para ver só essas linhas. Esta tabela não usa o filtro Nível.",
       "datasource": {
         "type": "loki",
         "uid": "${datasource}"
@@ -404,7 +406,7 @@
             "type": "loki",
             "uid": "${datasource}"
           },
-          "expr": "sum by (namespace, service_name) (count_over_time({namespace=~\"$namespace\", service_name=~\"$deployment\", container!~\"$ver\"} |~ `\"pod_name\":\"($pod)\"` | json log=\"log\", lv=\"level\", msg=\"msg\", message=\"message\", err=\"error\", verb=\"method\", url=\"path\", status=\"response_code\", ms=\"duration\" | line_format `{{ if .log }}{{ .log }}{{ else if or .msg .message }}{{ .lv }} {{ .msg }}{{ .message }} {{ .err }}{{ else if .url }}{{ .verb }} {{ .url }} | {{ .status }} | {{ .ms }} ms{{ else }}{{ __line__ }}{{ end }}` |~ `(?i)$busca` | regexp `(?:^[\\[(\\d].{0,60}?[\\s\\[(]|^|\\blevel=)(?P<nv>(?i:fatal|critical|severe|panic|error|erro|err|warning|warn|wrn|info|inf|notice|debug|dbg|trace))[\\])\\s:]|^(?P<klog>[IWEF])\\d{4} ` | label_format nivel=`{{ $n := lower (substr 0 1 (printf \"%s%s%s?\" .nv .klog .lv)) }}{{ if contains $n \"fcspe\" }}error{{ else if eq $n \"w\" }}warning{{ else if contains $n \"in\" }}info{{ else if contains $n \"dt\" }}debug{{ else }}unknown{{ end }}` | nivel=\"error\" [$__range]))",
+          "expr": "sum by (namespace, workload) (count_over_time({namespace=~\"$namespace\", container!~\"$ver\"} |~ `\"pod_name\":\"($pod)\"` |~ `\"pod_name\":\"($workload)-` | json log=\"log\", lv=\"level\", msg=\"msg\", message=\"message\", err=\"error\", verb=\"method\", url=\"path\", status=\"response_code\", ms=\"duration\", pod=\"kubernetes.pod_name\" | label_format workload=`{{ regexReplaceAll \"-([0-9]+|[0-9]{8,}-[bcdfghjklmnpqrstvwxz2456789]{5}|[bcdfghjklmnpqrstvwxz2456789]{6,10}-[bcdfghjklmnpqrstvwxz2456789]{5}|[bcdfghjklmnpqrstvwxz2456789]{5})$\" .pod \"\" }}` | workload=~\"$workload\" | line_format `{{ if .log }}{{ .log }}{{ else if or .msg .message }}{{ .lv }} {{ .msg }}{{ .message }} {{ .err }}{{ else if .url }}{{ .verb }} {{ .url }} | {{ .status }} | {{ .ms }} ms{{ else }}{{ __line__ }}{{ end }}` |~ `(?i)$busca` | regexp `(?:^[\\[(\\d].{0,60}?[\\s\\[(]|^|\\blevel=)(?P<nv>(?i:fatal|critical|severe|panic|error|erro|err|warning|warn|wrn|info|inf|notice|debug|dbg|trace))[\\])\\s:]|^(?P<klog>[IWEF])\\d{4} ` | label_format nivel=`{{ $n := lower (substr 0 1 (printf \"%s%s%s?\" .nv .klog .lv)) }}{{ if contains $n \"fcspe\" }}error{{ else if eq $n \"w\" }}warning{{ else if contains $n \"in\" }}info{{ else if contains $n \"dt\" }}debug{{ else }}unknown{{ end }}` | nivel=\"error\" [$__range]))",
           "editorMode": "code",
           "queryType": "instant",
           "format": "table"
@@ -415,7 +417,7 @@
             "type": "loki",
             "uid": "${datasource}"
           },
-          "expr": "sum by (namespace, service_name) (count_over_time({namespace=~\"$namespace\", service_name=~\"$deployment\", container!~\"$ver\"} |~ `\"pod_name\":\"($pod)\"` | json log=\"log\", lv=\"level\", msg=\"msg\", message=\"message\", err=\"error\", verb=\"method\", url=\"path\", status=\"response_code\", ms=\"duration\" | line_format `{{ if .log }}{{ .log }}{{ else if or .msg .message }}{{ .lv }} {{ .msg }}{{ .message }} {{ .err }}{{ else if .url }}{{ .verb }} {{ .url }} | {{ .status }} | {{ .ms }} ms{{ else }}{{ __line__ }}{{ end }}` |~ `(?i)$busca` | regexp `(?:^[\\[(\\d].{0,60}?[\\s\\[(]|^|\\blevel=)(?P<nv>(?i:fatal|critical|severe|panic|error|erro|err|warning|warn|wrn|info|inf|notice|debug|dbg|trace))[\\])\\s:]|^(?P<klog>[IWEF])\\d{4} ` | label_format nivel=`{{ $n := lower (substr 0 1 (printf \"%s%s%s?\" .nv .klog .lv)) }}{{ if contains $n \"fcspe\" }}error{{ else if eq $n \"w\" }}warning{{ else if contains $n \"in\" }}info{{ else if contains $n \"dt\" }}debug{{ else }}unknown{{ end }}` | nivel=\"warning\" [$__range]))",
+          "expr": "sum by (namespace, workload) (count_over_time({namespace=~\"$namespace\", container!~\"$ver\"} |~ `\"pod_name\":\"($pod)\"` |~ `\"pod_name\":\"($workload)-` | json log=\"log\", lv=\"level\", msg=\"msg\", message=\"message\", err=\"error\", verb=\"method\", url=\"path\", status=\"response_code\", ms=\"duration\", pod=\"kubernetes.pod_name\" | label_format workload=`{{ regexReplaceAll \"-([0-9]+|[0-9]{8,}-[bcdfghjklmnpqrstvwxz2456789]{5}|[bcdfghjklmnpqrstvwxz2456789]{6,10}-[bcdfghjklmnpqrstvwxz2456789]{5}|[bcdfghjklmnpqrstvwxz2456789]{5})$\" .pod \"\" }}` | workload=~\"$workload\" | line_format `{{ if .log }}{{ .log }}{{ else if or .msg .message }}{{ .lv }} {{ .msg }}{{ .message }} {{ .err }}{{ else if .url }}{{ .verb }} {{ .url }} | {{ .status }} | {{ .ms }} ms{{ else }}{{ __line__ }}{{ end }}` |~ `(?i)$busca` | regexp `(?:^[\\[(\\d].{0,60}?[\\s\\[(]|^|\\blevel=)(?P<nv>(?i:fatal|critical|severe|panic|error|erro|err|warning|warn|wrn|info|inf|notice|debug|dbg|trace))[\\])\\s:]|^(?P<klog>[IWEF])\\d{4} ` | label_format nivel=`{{ $n := lower (substr 0 1 (printf \"%s%s%s?\" .nv .klog .lv)) }}{{ if contains $n \"fcspe\" }}error{{ else if eq $n \"w\" }}warning{{ else if contains $n \"in\" }}info{{ else if contains $n \"dt\" }}debug{{ else }}unknown{{ end }}` | nivel=\"warning\" [$__range]))",
           "editorMode": "code",
           "queryType": "instant",
           "format": "table"
@@ -426,7 +428,7 @@
             "type": "loki",
             "uid": "${datasource}"
           },
-          "expr": "sum by (namespace, service_name) (count_over_time({namespace=~\"$namespace\", service_name=~\"$deployment\", container!~\"$ver\"} |~ `\"pod_name\":\"($pod)\"` | json log=\"log\", lv=\"level\", msg=\"msg\", message=\"message\", err=\"error\", verb=\"method\", url=\"path\", status=\"response_code\", ms=\"duration\" | line_format `{{ if .log }}{{ .log }}{{ else if or .msg .message }}{{ .lv }} {{ .msg }}{{ .message }} {{ .err }}{{ else if .url }}{{ .verb }} {{ .url }} | {{ .status }} | {{ .ms }} ms{{ else }}{{ __line__ }}{{ end }}` |~ `(?i)$busca` | regexp `(?:^[\\[(\\d].{0,60}?[\\s\\[(]|^|\\blevel=)(?P<nv>(?i:fatal|critical|severe|panic|error|erro|err|warning|warn|wrn|info|inf|notice|debug|dbg|trace))[\\])\\s:]|^(?P<klog>[IWEF])\\d{4} ` | label_format nivel=`{{ $n := lower (substr 0 1 (printf \"%s%s%s?\" .nv .klog .lv)) }}{{ if contains $n \"fcspe\" }}error{{ else if eq $n \"w\" }}warning{{ else if contains $n \"in\" }}info{{ else if contains $n \"dt\" }}debug{{ else }}unknown{{ end }}` [$__range]))",
+          "expr": "sum by (namespace, workload) (count_over_time({namespace=~\"$namespace\", container!~\"$ver\"} |~ `\"pod_name\":\"($pod)\"` |~ `\"pod_name\":\"($workload)-` | json log=\"log\", lv=\"level\", msg=\"msg\", message=\"message\", err=\"error\", verb=\"method\", url=\"path\", status=\"response_code\", ms=\"duration\", pod=\"kubernetes.pod_name\" | label_format workload=`{{ regexReplaceAll \"-([0-9]+|[0-9]{8,}-[bcdfghjklmnpqrstvwxz2456789]{5}|[bcdfghjklmnpqrstvwxz2456789]{6,10}-[bcdfghjklmnpqrstvwxz2456789]{5}|[bcdfghjklmnpqrstvwxz2456789]{5})$\" .pod \"\" }}` | workload=~\"$workload\" | line_format `{{ if .log }}{{ .log }}{{ else if or .msg .message }}{{ .lv }} {{ .msg }}{{ .message }} {{ .err }}{{ else if .url }}{{ .verb }} {{ .url }} | {{ .status }} | {{ .ms }} ms{{ else }}{{ __line__ }}{{ end }}` |~ `(?i)$busca` | regexp `(?:^[\\[(\\d].{0,60}?[\\s\\[(]|^|\\blevel=)(?P<nv>(?i:fatal|critical|severe|panic|error|erro|err|warning|warn|wrn|info|inf|notice|debug|dbg|trace))[\\])\\s:]|^(?P<klog>[IWEF])\\d{4} ` | label_format nivel=`{{ $n := lower (substr 0 1 (printf \"%s%s%s?\" .nv .klog .lv)) }}{{ if contains $n \"fcspe\" }}error{{ else if eq $n \"w\" }}warning{{ else if contains $n \"in\" }}info{{ else if contains $n \"dt\" }}debug{{ else }}unknown{{ end }}` [$__range]))",
           "editorMode": "code",
           "queryType": "instant",
           "format": "table"
@@ -445,7 +447,7 @@
             },
             "indexByName": {
               "namespace": 1,
-              "service_name": 2,
+              "workload": 2,
               "Value #A": 3,
               "Value #B": 4,
               "Value #C": 5
@@ -491,19 +493,19 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "service_name"
+              "options": "workload"
             },
             "properties": [
               {
                 "id": "displayName",
-                "value": "Deployment"
+                "value": "Workload"
               },
               {
                 "id": "links",
                 "value": [
                   {
-                    "title": "Ver o log deste deployment",
-                    "url": "/d/logs-by-deployment?${__url_time_range}&${datasource:queryparam}&${ver:queryparam}&${busca:queryparam}&var-namespace=${__data.fields.namespace:percentencode}&var-deployment=${__data.fields.service_name:percentencode}&${nivel:queryparam}",
+                    "title": "Ver o log deste workload",
+                    "url": "/d/logs-by-deployment?${__url_time_range}&${datasource:queryparam}&${ver:queryparam}&${busca:queryparam}&var-namespace=${__data.fields.namespace:percentencode}&var-workload=${__data.fields.workload:percentencode}&${nivel:queryparam}",
                     "targetBlank": false
                   }
                 ]
@@ -565,7 +567,7 @@
                 "value": [
                   {
                     "title": "Ver os erros",
-                    "url": "/d/logs-by-deployment?${__url_time_range}&${datasource:queryparam}&${ver:queryparam}&${busca:queryparam}&var-namespace=${__data.fields.namespace:percentencode}&var-deployment=${__data.fields.service_name:percentencode}&var-nivel=error",
+                    "url": "/d/logs-by-deployment?${__url_time_range}&${datasource:queryparam}&${ver:queryparam}&${busca:queryparam}&var-namespace=${__data.fields.namespace:percentencode}&var-workload=${__data.fields.workload:percentencode}&var-nivel=error",
                     "targetBlank": false
                   }
                 ]
@@ -627,7 +629,7 @@
                 "value": [
                   {
                     "title": "Ver os avisos",
-                    "url": "/d/logs-by-deployment?${__url_time_range}&${datasource:queryparam}&${ver:queryparam}&${busca:queryparam}&var-namespace=${__data.fields.namespace:percentencode}&var-deployment=${__data.fields.service_name:percentencode}&var-nivel=warning",
+                    "url": "/d/logs-by-deployment?${__url_time_range}&${datasource:queryparam}&${ver:queryparam}&${busca:queryparam}&var-namespace=${__data.fields.namespace:percentencode}&var-workload=${__data.fields.workload:percentencode}&var-nivel=warning",
                     "targetBlank": false
                   }
                 ]
@@ -683,7 +685,7 @@
             "type": "loki",
             "uid": "${datasource}"
           },
-          "expr": "{namespace=~\"$namespace\", service_name=~\"$deployment\", container!~\"$ver\"} |~ `\"pod_name\":\"($pod)\"` | json log=\"log\", lv=\"level\", msg=\"msg\", message=\"message\", err=\"error\", verb=\"method\", url=\"path\", status=\"response_code\", ms=\"duration\", pod=\"kubernetes.pod_name\" | line_format `{{ if .log }}{{ .log }}{{ else if or .msg .message }}{{ .lv }} {{ .msg }}{{ .message }} {{ .err }}{{ else if .url }}{{ .verb }} {{ .url }} | {{ .status }} | {{ .ms }} ms{{ else }}{{ __line__ }}{{ end }}` |~ `(?i)$busca` | regexp `(?:^[\\[(\\d].{0,60}?[\\s\\[(]|^|\\blevel=)(?P<nv>(?i:fatal|critical|severe|panic|error|erro|err|warning|warn|wrn|info|inf|notice|debug|dbg|trace))[\\])\\s:]|^(?P<klog>[IWEF])\\d{4} ` | label_format nivel=`{{ $n := lower (substr 0 1 (printf \"%s%s%s?\" .nv .klog .lv)) }}{{ if contains $n \"fcspe\" }}error{{ else if eq $n \"w\" }}warning{{ else if contains $n \"in\" }}info{{ else if contains $n \"dt\" }}debug{{ else }}unknown{{ end }}` | nivel=~\"$nivel\" | label_format detected_level=nivel | line_format `[{{ .pod }}] {{ __line__ }}`",
+          "expr": "{namespace=~\"$namespace\", container!~\"$ver\"} |~ `\"pod_name\":\"($pod)\"` |~ `\"pod_name\":\"($workload)-` | json log=\"log\", lv=\"level\", msg=\"msg\", message=\"message\", err=\"error\", verb=\"method\", url=\"path\", status=\"response_code\", ms=\"duration\", pod=\"kubernetes.pod_name\" | label_format workload=`{{ regexReplaceAll \"-([0-9]+|[0-9]{8,}-[bcdfghjklmnpqrstvwxz2456789]{5}|[bcdfghjklmnpqrstvwxz2456789]{6,10}-[bcdfghjklmnpqrstvwxz2456789]{5}|[bcdfghjklmnpqrstvwxz2456789]{5})$\" .pod \"\" }}` | workload=~\"$workload\" | line_format `{{ if .log }}{{ .log }}{{ else if or .msg .message }}{{ .lv }} {{ .msg }}{{ .message }} {{ .err }}{{ else if .url }}{{ .verb }} {{ .url }} | {{ .status }} | {{ .ms }} ms{{ else }}{{ __line__ }}{{ end }}` |~ `(?i)$busca` | regexp `(?:^[\\[(\\d].{0,60}?[\\s\\[(]|^|\\blevel=)(?P<nv>(?i:fatal|critical|severe|panic|error|erro|err|warning|warn|wrn|info|inf|notice|debug|dbg|trace))[\\])\\s:]|^(?P<klog>[IWEF])\\d{4} ` | label_format nivel=`{{ $n := lower (substr 0 1 (printf \"%s%s%s?\" .nv .klog .lv)) }}{{ if contains $n \"fcspe\" }}error{{ else if eq $n \"w\" }}warning{{ else if contains $n \"in\" }}info{{ else if contains $n \"dt\" }}debug{{ else }}unknown{{ end }}` | nivel=~\"$nivel\" | label_format detected_level=nivel | line_format `[{{ .pod }}] {{ __line__ }}`",
           "editorMode": "code",
           "queryType": "range",
           "maxLines": 500
